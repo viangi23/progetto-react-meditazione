@@ -1,0 +1,190 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import App from '../src/App.jsx';
+import { MeditationProvider } from '../src/context/MeditationContext.jsx';
+
+// Il suono usa la Web Audio API (assente in jsdom): lo sostituiamo con funzioni vuote.
+vi.mock('../src/utils/audio.js', () => ({
+  AMBIENT_SOUNDS: [
+    { id: 'none', label: 'Silenzio' },
+    { id: 'rain', label: 'Pioggia' },
+    { id: 'wind', label: 'Vento' },
+  ],
+  startAmbientSound: vi.fn(() => vi.fn()),
+  playBell: vi.fn(),
+}));
+
+function renderApp(route = '/') {
+  return render(
+    <MemoryRouter initialEntries={[route]}>
+      <MeditationProvider>
+        <App />
+      </MeditationProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('Navigazione', () => {
+  it('mostra la home e le altre pagine dal menu', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Ritrova la calma/);
+
+    const nav = screen.getByRole('navigation', { name: 'Menu principale' });
+    await user.click(within(nav).getByRole('link', { name: 'Guida' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Guida alle tecniche' })).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('link', { name: 'Diario' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Il tuo diario' })).toBeInTheDocument();
+  });
+
+  it('mostra una pagina "non trovata" per le rotte inesistenti', () => {
+    renderApp('/pagina-che-non-esiste');
+    expect(screen.getByRole('heading', { name: 'Pagina non trovata' })).toBeInTheDocument();
+  });
+
+  it('il menu mobile si apre e si chiude', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    const toggle = screen.getByRole('button', { name: 'Menu' });
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(screen.getByRole('button', { name: 'Chiudi' })).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+describe('Guida', () => {
+  it('"Prova con il timer" apre il timer con la durata consigliata', async () => {
+    const user = userEvent.setup();
+    renderApp('/guida');
+
+    await user.click(screen.getAllByRole('link', { name: /Prova con il timer \(15 min\)/ })[0]);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Timer di meditazione' })).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toHaveTextContent('15:00');
+    expect(screen.getByLabelText(/Oppure scegli tu/)).toHaveValue(15);
+  });
+});
+
+describe('Timer di meditazione', () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  it('parte da 10 minuti e permette di scegliere una durata rapida', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    expect(screen.getByRole('timer')).toHaveTextContent('10:00');
+    await user.click(screen.getByRole('button', { name: '20 min' }));
+    expect(screen.getByRole('timer')).toHaveTextContent('20:00');
+  });
+
+  it('accetta una durata personalizzata e rifiuta i valori non validi', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+    const input = screen.getByLabelText(/Oppure scegli tu/);
+
+    await user.clear(input);
+    await user.type(input, '7');
+    expect(screen.getByRole('timer')).toHaveTextContent('07:00');
+
+    await user.clear(input);
+    await user.type(input, '500');
+    expect(screen.getByRole('alert')).toHaveTextContent(/tra 1 e 180/);
+    // Digitando "500" si passa da 5 e 50 (validi) a 500 (non valido): resta l'ultima durata valida.
+    expect(screen.getByRole('timer')).toHaveTextContent('50:00');
+  });
+
+  it('si può avviare, mettere in pausa, riprendere e azzerare', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(screen.getByRole('timer')).toHaveTextContent('09:30');
+    expect(screen.getByText('In corso')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Pausa' }));
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    expect(screen.getByRole('timer')).toHaveTextContent('09:30'); // fermo in pausa
+    expect(screen.getByText('In pausa')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Riprendi' }));
+    await act(async () => { vi.advanceTimersByTime(10_000); });
+    expect(screen.getByRole('timer')).toHaveTextContent('09:20');
+
+    await user.click(screen.getByRole('button', { name: 'Azzera' }));
+    expect(screen.getByRole('timer')).toHaveTextContent('10:00');
+    expect(screen.getByRole('button', { name: 'Inizia' })).toBeInTheDocument();
+  });
+
+  it('durante la sessione non si può cambiare la durata', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    expect(screen.getByRole('button', { name: '5 min' })).toBeDisabled();
+    expect(screen.getByLabelText(/Oppure scegli tu/)).toBeDisabled();
+  });
+
+  it('a fine sessione mostra il messaggio e la salva nel diario', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: '5 min' }));
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await act(async () => { vi.advanceTimersByTime(5 * 60_000 + 1000); });
+
+    expect(screen.getByText('Sessione completata')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Hai meditato per 5 minuti/);
+
+    await user.click(within(screen.getByRole('status')).getByRole('link', { name: 'diario' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Il tuo diario' })).toBeInTheDocument();
+    expect(screen.getByText('minuti totali')).toBeInTheDocument();
+    expect(screen.getByText('giorno di fila')).toBeInTheDocument(); // una sola giornata → singolare
+    expect(screen.getAllByText('5 minuti').length).toBeGreaterThan(0);
+  });
+
+  it('aggiorna il titolo della scheda con il tempo rimasto', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(document.title).toMatch(/^09:5\d · Calma$/);
+  });
+});
+
+describe('Diario', () => {
+  it('mostra un invito se non ci sono sessioni', () => {
+    renderApp('/diario');
+    expect(screen.getByText(/Non hai ancora completato nessuna sessione/)).toBeInTheDocument();
+  });
+
+  it('mostra statistiche e permette di cancellare la cronologia (con conferma)', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('calma:v1', JSON.stringify({
+      sessions: [
+        { id: 'a', date: new Date().toISOString(), minutes: 10 },
+        { id: 'b', date: new Date(Date.now() - 86_400_000).toISOString(), minutes: 20 },
+      ],
+      preferences: { minutes: 10, sound: 'none' },
+    }));
+    renderApp('/diario');
+
+    expect(screen.getByText('30')).toBeInTheDocument(); // minuti totali
+    expect(screen.getByText('giorni di fila')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancella cronologia' }));
+    await user.click(screen.getByRole('button', { name: 'Annulla' }));
+    expect(screen.getByText('minuti totali')).toBeInTheDocument(); // annullato: i dati restano
+
+    await user.click(screen.getByRole('button', { name: 'Cancella cronologia' }));
+    await user.click(screen.getByRole('button', { name: 'Sì, cancella' }));
+    expect(screen.getByText(/Non hai ancora completato nessuna sessione/)).toBeInTheDocument();
+  });
+});
