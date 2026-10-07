@@ -1,0 +1,109 @@
+# Calma · Sito per la meditazione
+
+Sito web per la meditazione realizzato in **React** come progetto del corso **React** del Master start2impact / Unimarconi.
+Il cuore è un **timer programmabile** che l'utente può **avviare, fermare e riprendere**, accompagnato da una guida alle tecniche, suoni di sottofondo e un diario delle sessioni.
+
+## 🔗 Prova l'applicazione online
+
+**➡️ https://viangi23.github.io/progetto-react-meditazione/**
+
+Repository: https://github.com/viangi23/progetto-react-meditazione
+
+| Home | Timer | Guida |
+|---|---|---|
+| ![Home](docs/home.png) | ![Timer](docs/timer.png) | ![Guida](docs/guida.png) |
+
+Versione mobile: [home](docs/mobile-home.png) · [timer](docs/mobile-timer.png)
+
+## Requisiti del progetto e come sono stati soddisfatti
+
+| Requisito | Come |
+|---|---|
+| Timer programmabile dall'utente | Durate rapide (5/10/15/20/30 min) **oppure** un valore libero da 1 a 180 minuti, con validazione e messaggi d'errore |
+| Il timer può essere fermato e riattivato | Pulsanti **Inizia · Pausa · Riprendi · Azzera**; in pausa il tempo si congela e si riparte da dove si era arrivati |
+| Riferimenti alla meditazione (immagini, testo…) | Pagina **Guida** con 4 tecniche passo-passo, benefici, FAQ e illustrazioni SVG disegnate nel codice |
+| UI e UX semplice e facile da usare | Poche azioni per pagina, cerchio di avanzamento, suoni opzionali, diario automatico |
+| Struttura dell'app organizzata | Cartelle per componenti, pagine, hook, contesto, utilità, dati e stili (vedi sotto) |
+| Design responsive | Layout fluido con menu mobile; testato da smartphone a desktop |
+| **Bonus:** React Router, React Hooks, Context API | Tutti usati (dettagli sotto). *Axios non serve: il progetto non prevede API (`API: non necessario`)* |
+
+## Funzionalità
+
+- **Timer** con anello di avanzamento, titolo della scheda aggiornato con il tempo rimasto e rintocco di campana a fine sessione.
+- **Suoni di sottofondo** (silenzio, pioggia, vento) **generati con la Web Audio API**: nessun file audio da scaricare.
+- **Diario** delle sessioni completate (salvato nel browser): sessioni, minuti totali e giorni di fila.
+- **Guida**: ogni tecnica ha il pulsante "Prova con il timer" che apre il timer già impostato sulla durata consigliata (`/meditazione?min=10`).
+- **Accessibilità**: link "Vai al contenuto", `aria-label`/`aria-live`, focus visibile, controlli da tastiera, `prefers-reduced-motion` rispettato.
+
+## Tecnologie
+
+- **React 19** + **Vite**
+- **React Router** (`HashRouter`, rotte annidate con `Outlet`, `NavLink`, `useSearchParams`)
+- **React Hooks**: `useState`, `useEffect`, `useReducer`, `useRef`, `useMemo`, `useCallback` e **hook personalizzati** (`useTimer`, `useAmbientSound`, `useLocalStorage`, `useDocumentTitle`)
+- **Context API + `useReducer`** per sessioni e preferenze condivise (`MeditationContext`)
+- **Vitest** + **React Testing Library** per i test
+
+### Scelte tecniche
+
+- **Timer preciso:** non si decrementa un contatore a ogni secondo (i browser rallentano le schede in background e il conteggio andrebbe fuori tempo). Il reducer salva l'**istante di fine** e a ogni tick calcola quanto manca confrontandolo con l'ora attuale. Il tempo è corretto anche se la scheda "dorme".
+- **Logica separata dall'interfaccia:** `timerReducer` e `meditationReducer` sono funzioni pure, testate senza renderizzare nulla.
+- **`HashRouter` e `base: './'`:** il sito funziona su qualunque hosting statico (GitHub Pages, Netlify, Firebase) senza configurare le riscritture delle rotte.
+- **Contesto invece del prop drilling:** sessioni e preferenze sono disponibili a Home, Timer e Diario tramite `useMeditation()`.
+
+## Struttura del progetto
+
+```
+progetto-react-meditazione/
+├── index.html
+├── public/favicon.svg
+├── docs/                       # screenshot per il README
+├── src/
+│   ├── main.jsx                # avvio: Router + Provider
+│   ├── App.jsx                 # mappa delle rotte
+│   ├── components/             # Layout, TimerRing, DurationPicker, SoundPicker, SessionList, Illustration
+│   ├── pages/                  # Home, Meditate, Guide, Journal, NotFound
+│   ├── hooks/                  # useTimer, useAmbientSound, useLocalStorage, useDocumentTitle
+│   ├── context/                # MeditationContext (reducer + Provider + hook)
+│   ├── utils/                  # time.js, stats.js, audio.js
+│   ├── data/content.js         # testi: benefici, passi, tecniche, FAQ
+│   └── styles/                 # base, layout, components, pages
+├── tests/                      # test Vitest
+├── vite.config.js
+├── netlify.toml
+└── package.json
+```
+
+## Avvio in locale
+
+Richiede **Node.js 18+**.
+
+```bash
+npm install        # installa le dipendenze
+npm run dev        # server di sviluppo → http://localhost:5173
+npm run build      # build di produzione in dist/
+npm run preview    # anteprima della build
+npm test           # esegue i test
+```
+
+## Test
+
+`npm test` esegue **63 test automatici**:
+
+- **Utilità:** formattazione del tempo, validazione dei minuti (1-180), singolare/plurale, statistiche e serie di giorni di fila.
+- **Timer:** reducer (start, tick, pausa, ripresa, reset, scadenza anche con scheda "addormentata") e hook con tempo simulato (conto alla rovescia, pausa senza scorrimento, `onComplete` una sola volta).
+- **Contesto:** aggiunta/cancellazione delle sessioni, salvataggio e ripristino, dati corrotti, uso fuori dal Provider.
+- **Pagine (integrazione):** navigazione, menu mobile, link dalla guida al timer, durata rapida e personalizzata, valori non validi, avvio/pausa/ripresa/azzeramento, impostazioni bloccate durante la sessione, fine sessione che salva nel diario, titolo della scheda, diario con conferma di cancellazione.
+
+## Pubblicazione
+
+`npm run build` genera `dist/` con percorsi relativi. Si può pubblicare su:
+
+- **GitHub Pages** (Settings → Pages → sorgente *GitHub Actions*, oppure caricando `dist/`);
+- **Netlify** (collegando il repository: build `npm run build`, cartella `dist`, già in `netlify.toml`);
+- **Firebase Hosting**.
+
+## Autore
+
+**Andrea Viani** — progetto per il Master start2impact / Unimarconi.
+
+> Calma è un progetto didattico: non sostituisce il parere di un medico o di uno psicologo.
