@@ -2,8 +2,8 @@
 
 /* Card e griglie */
 .grid { display: grid; gap: 1.25rem; }
-.grid--3 { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-.grid--2 { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+.grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
 
 .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
 .card h2, .card h3 { margin-bottom: 0.4rem; }
