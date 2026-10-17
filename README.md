@@ -98,7 +98,7 @@ npm test           # esegue i test
 
 `npm run build` genera `dist/` con percorsi relativi. Si può pubblicare su:
 
-- **GitHub Pages** (Settings → Pages → sorgente *GitHub Actions*, oppure caricando `dist/`);
+- **GitHub Pages** (consigliato, già configurato): il workflow `.github/workflows/deploy.yml` a ogni push su `main` esegue i test, compila il progetto e pubblica `dist/`. Va attivato una volta sola in *Settings → Pages → Build and deployment → Source: **GitHub Actions***. Attenzione: con *Deploy from a branch* il sito non funzionerebbe, perché verrebbero pubblicati i sorgenti non compilati;
 - **Netlify** (collegando il repository: build `npm run build`, cartella `dist`, già in `netlify.toml`);
 - **Firebase Hosting**.
 
