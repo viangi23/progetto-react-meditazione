@@ -33,7 +33,7 @@ Versione mobile: [home](docs/mobile-home.png) · [timer](docs/mobile-timer.png)
 - **Suoni di sottofondo** (silenzio, pioggia, vento) **generati con la Web Audio API**: nessun file audio da scaricare.
 - **Diario** delle sessioni completate (salvato nel browser): sessioni, minuti totali e giorni di fila.
 - **Guida**: ogni tecnica ha il pulsante "Prova con il timer" che apre il timer già impostato sulla durata consigliata (`/meditazione?min=10`).
-- **Accessibilità**: link "Vai al contenuto", `aria-label`/`aria-live`, focus visibile, controlli da tastiera, `prefers-reduced-motion` rispettato.
+- **Accessibilità**: link "Vai al contenuto", `aria-label`/`aria-live`, focus visibile, controlli da tastiera (un unico pulsante principale Inizia/Pausa/Riprendi che non perde il focus; dopo "Azzera" il focus torna lì), `prefers-reduced-motion` rispettato.
 
 ## Tecnologie
 
@@ -87,12 +87,12 @@ npm test           # esegue i test
 
 ## Test
 
-`npm test` esegue **63 test automatici**:
+`npm test` esegue **65 test automatici**:
 
 - **Utilità:** formattazione del tempo, validazione dei minuti (1-180), singolare/plurale, statistiche e serie di giorni di fila.
 - **Timer:** reducer (start, tick, pausa, ripresa, reset, scadenza anche con scheda "addormentata") e hook con tempo simulato (conto alla rovescia, pausa senza scorrimento, `onComplete` una sola volta).
 - **Contesto:** aggiunta/cancellazione delle sessioni, salvataggio e ripristino, dati corrotti, uso fuori dal Provider.
-- **Pagine (integrazione):** navigazione, menu mobile, link dalla guida al timer, durata rapida e personalizzata, valori non validi, avvio/pausa/ripresa/azzeramento, impostazioni bloccate durante la sessione, fine sessione che salva nel diario, titolo della scheda, diario con conferma di cancellazione.
+- **Pagine (integrazione):** navigazione, menu mobile, link dalla guida al timer, durata rapida e personalizzata, valori non validi, avvio/pausa/ripresa/azzeramento, focus da tastiera che resta sul pulsante quando il timer cambia stato, impostazioni bloccate durante la sessione, fine sessione che salva nel diario, titolo della scheda, diario con conferma di cancellazione.
 
 ## Pubblicazione
 

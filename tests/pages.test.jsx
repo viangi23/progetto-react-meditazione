@@ -122,6 +122,46 @@ describe('Timer di meditazione', () => {
     expect(screen.getByRole('button', { name: 'Inizia' })).toBeInTheDocument();
   });
 
+  it('da tastiera il focus resta sui pulsanti quando il timer cambia stato', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    const primary = screen.getByRole('button', { name: 'Inizia' });
+    primary.focus();
+    await user.keyboard('{Enter}');
+    expect(primary).toHaveTextContent('Pausa');
+    expect(primary).toHaveFocus(); // stesso pulsante, cambia solo la scritta
+
+    await user.keyboard(' ');
+    expect(primary).toHaveTextContent('Riprendi');
+    expect(primary).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Azzera' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Azzera' })).not.toBeInTheDocument();
+    expect(primary).toHaveTextContent('Inizia');
+    expect(primary).toHaveFocus(); // "Azzera" è sparito: il focus passa al pulsante principale
+  });
+
+  it('a fine sessione il focus resta sul pulsante e "Nuova sessione" riparte da capo', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: '5 min' }));
+    const primary = screen.getByRole('button', { name: 'Inizia' });
+    primary.focus();
+    await user.keyboard('{Enter}');
+    await act(async () => { vi.advanceTimersByTime(5 * 60_000 + 1000); });
+
+    expect(primary).toHaveTextContent('Nuova sessione');
+    expect(primary).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(primary).toHaveTextContent('Inizia');
+    expect(screen.getByRole('timer')).toHaveTextContent('05:00');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('durante la sessione non si può cambiare la durata', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/meditazione');

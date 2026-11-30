@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DurationPicker from '../components/DurationPicker.jsx';
 import SoundPicker from '../components/SoundPicker.jsx';
@@ -47,6 +47,23 @@ export default function Meditate() {
     timer.reset();
   }
 
+  // Un solo pulsante principale che cambia scritta e azione: resta lo stesso elemento,
+  // così chi usa la tastiera non perde il focus quando il timer cambia stato.
+  const primaryAction = {
+    [TIMER_STATUS.IDLE]: { label: 'Inizia', onClick: timer.start },
+    [TIMER_STATUS.RUNNING]: { label: 'Pausa', onClick: timer.pause },
+    [TIMER_STATUS.PAUSED]: { label: 'Riprendi', onClick: timer.resume },
+    [TIMER_STATUS.FINISHED]: { label: 'Nuova sessione', onClick: startNewSession },
+  }[status];
+
+  const primaryRef = useRef(null);
+
+  function resetTimer() {
+    timer.reset();
+    // "Azzera" sta per sparire: il focus passa al pulsante principale invece di tornare in cima alla pagina.
+    primaryRef.current?.focus();
+  }
+
   return (
     <section className="container page page--timer">
       <header className="page__header">
@@ -59,23 +76,11 @@ export default function Meditate() {
           <TimerRing remainingSeconds={timer.remainingSeconds} progress={timer.progress} status={status} />
 
           <div className="controls">
-            {status === TIMER_STATUS.IDLE && (
-              <button type="button" className="btn btn--primary btn--large" onClick={timer.start}>Inizia</button>
-            )}
-            {status === TIMER_STATUS.RUNNING && (
-              <>
-                <button type="button" className="btn btn--primary btn--large" onClick={timer.pause}>Pausa</button>
-                <button type="button" className="btn btn--ghost" onClick={timer.reset}>Azzera</button>
-              </>
-            )}
-            {status === TIMER_STATUS.PAUSED && (
-              <>
-                <button type="button" className="btn btn--primary btn--large" onClick={timer.resume}>Riprendi</button>
-                <button type="button" className="btn btn--ghost" onClick={timer.reset}>Azzera</button>
-              </>
-            )}
-            {status === TIMER_STATUS.FINISHED && (
-              <button type="button" className="btn btn--primary btn--large" onClick={startNewSession}>Nuova sessione</button>
+            <button ref={primaryRef} type="button" className="btn btn--primary btn--large" onClick={primaryAction.onClick}>
+              {primaryAction.label}
+            </button>
+            {(status === TIMER_STATUS.RUNNING || status === TIMER_STATUS.PAUSED) && (
+              <button type="button" className="btn btn--ghost" onClick={resetTimer}>Azzera</button>
             )}
           </div>
 
