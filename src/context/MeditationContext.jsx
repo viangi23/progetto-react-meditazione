@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
+import { AMBIENT_SOUNDS } from '../utils/audio.js';
+import { parseMinutes } from '../utils/time.js';
 
 const STORAGE_KEY = 'calma:v1';
 const DEFAULT_STATE = {
@@ -23,12 +25,31 @@ export function meditationReducer(state, action) {
   }
 }
 
-/** Legge lo stato salvato; se manca o è corrotto riparte dai valori predefiniti. */
+/** Una sessione salvata è usabile solo se ha una data vera e una durata valida (1-180 minuti). */
+function isValidSession(session) {
+  return typeof session?.date === 'string'
+    && !Number.isNaN(Date.parse(session.date))
+    && parseMinutes(session.minutes) === session.minutes;
+}
+
+/**
+ * Legge lo stato salvato. Il localStorage si può modificare a mano (o rovinare): ogni valore
+ * viene controllato e quello non valido si scarta, invece di mostrare "NaN minuti" nel diario.
+ */
 function loadState() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
     if (!saved || !Array.isArray(saved.sessions)) return DEFAULT_STATE;
-    return { sessions: saved.sessions, preferences: { ...DEFAULT_STATE.preferences, ...saved.preferences } };
+
+    const sessions = saved.sessions
+      .filter(isValidSession)
+      .map(({ id, date, minutes }, index) => ({ id: typeof id === 'string' ? id : `${Date.parse(date)}-${index}`, date, minutes }));
+    const sound = saved.preferences?.sound;
+    const preferences = {
+      minutes: parseMinutes(saved.preferences?.minutes) ?? DEFAULT_STATE.preferences.minutes,
+      sound: AMBIENT_SOUNDS.some(({ id }) => id === sound) ? sound : DEFAULT_STATE.preferences.sound,
+    };
+    return { sessions, preferences };
   } catch {
     return DEFAULT_STATE;
   }
