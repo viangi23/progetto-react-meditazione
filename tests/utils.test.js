@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { describeMinutes, formatTime, parseMinutes } from '../src/utils/time.js';
 import { calculateStreak, dayKey, totalMinutes } from '../src/utils/stats.js';
 
@@ -47,6 +47,19 @@ describe('statistiche', () => {
 
   it('dayKey usa il giorno locale', () => {
     expect(dayKey(new Date(2026, 9, 7, 23, 59))).toBe('2026-10-07');
+  });
+
+  describe('con il cambio dell\'ora legale', () => {
+    const originalTz = process.env.TZ;
+    afterEach(() => { process.env.TZ = originalTz; });
+
+    it('calculateStreak non salta il giorno del cambio (29 marzo 2026, giorno di 23 ore)', () => {
+      process.env.TZ = 'Europe/Rome';
+      const sessions = [new Date(2026, 2, 28, 21), new Date(2026, 2, 29, 21), new Date(2026, 2, 30, 0, 10)]
+        .map((date) => ({ date: date.toISOString(), minutes: 10 }));
+
+      expect(calculateStreak(sessions, new Date(2026, 2, 30, 0, 30))).toBe(3);
+    });
   });
 
   it('calculateStreak conta i giorni consecutivi che arrivano a oggi', () => {
