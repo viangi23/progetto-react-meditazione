@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// base './' + HashRouter: il sito funziona su qualsiasi hosting statico
-// (GitHub Pages, Netlify, Firebase) senza configurare le riscritture delle rotte.
+// base './' + HashRouter: su GitHub Pages il sito sta in una sotto-cartella e non si possono
+// configurare le riscritture delle rotte; così ogni pagina funziona anche se ricaricata.
 export default defineConfig({
   base: './',
   plugins: [react()],

@@ -29,25 +29,27 @@ Versione mobile: [home](docs/mobile-home.png) · [timer](docs/mobile-timer.png)
 
 ## Funzionalità
 
-- **Timer** con anello di avanzamento, titolo della scheda aggiornato con il tempo rimasto e rintocco di campana a fine sessione.
+- **Timer** con anello di avanzamento, titolo della scheda aggiornato con il tempo rimasto e rintocco di campana a fine sessione (anche meditando in silenzio).
+- **La sessione continua se cambi pagina**: puoi leggere la Guida o il Diario mentre mediti; in alto compare il tempo rimasto, che con un clic riporta al timer.
 - **Suoni di sottofondo** (silenzio, pioggia, vento) **generati con la Web Audio API**: nessun file audio da scaricare.
-- **Diario** delle sessioni completate (salvato nel browser): sessioni, minuti totali e giorni di fila.
+- **Diario** delle sessioni completate (salvato nel browser): sessioni, minuti totali e giorni di fila (corretti anche nei giorni del cambio dell'ora legale). I dati salvati non validi vengono scartati.
 - **Guida**: ogni tecnica ha il pulsante "Prova con il timer" che apre il timer già impostato sulla durata consigliata (`/meditazione?min=10`).
-- **Accessibilità**: link "Vai al contenuto", `aria-label`/`aria-live`, focus visibile, controlli da tastiera (un unico pulsante principale Inizia/Pausa/Riprendi che non perde il focus; dopo "Azzera" il focus torna lì), `prefers-reduced-motion` rispettato.
+- **Accessibilità**: link "Vai al contenuto" (sposta il focus senza cambiare pagina, anche con l'HashRouter), `aria-label`/`aria-live`, focus visibile, controlli da tastiera (un unico pulsante principale Inizia/Pausa/Riprendi che non perde il focus; dopo "Azzera" il focus torna lì; nella conferma di cancellazione del diario il focus va su "Annulla"), `prefers-reduced-motion` rispettato.
 
 ## Tecnologie
 
 - **React 19** + **Vite**
 - **React Router** (`HashRouter`, rotte annidate con `Outlet`, `NavLink`, `useSearchParams`)
-- **React Hooks**: `useState`, `useEffect`, `useReducer`, `useRef`, `useMemo`, `useCallback` e **hook personalizzati** (`useTimer`, `useAmbientSound`, `useLocalStorage`, `useDocumentTitle`)
-- **Context API + `useReducer`** per sessioni e preferenze condivise (`MeditationContext`)
+- **React Hooks**: `useState`, `useEffect`, `useReducer`, `useRef`, `useMemo`, `useCallback` e **hook personalizzati** (`useTimer`, `useAmbientSound`, `useDocumentTitle`)
+- **Context API + `useReducer`**: `MeditationContext` per sessioni e preferenze condivise, `TimerContext` per il timer, che sta sopra le pagine e quindi non si azzera cambiando rotta
 - **Vitest** + **React Testing Library** per i test
 
 ### Scelte tecniche
 
 - **Timer preciso:** non si decrementa un contatore a ogni secondo (i browser rallentano le schede in background e il conteggio andrebbe fuori tempo). Il reducer salva l'**istante di fine** e a ogni tick calcola quanto manca confrontandolo con l'ora attuale. Il tempo è corretto anche se la scheda "dorme".
 - **Logica separata dall'interfaccia:** `timerReducer` e `meditationReducer` sono funzioni pure, testate senza renderizzare nulla.
-- **`HashRouter` e `base: './'`:** il sito funziona su qualunque hosting statico (GitHub Pages, Netlify, Firebase) senza configurare le riscritture delle rotte.
+- **`HashRouter` e `base: './'`:** su GitHub Pages non si possono configurare le riscritture delle rotte; con l'hash ogni pagina funziona anche se ricaricata. Per questo il link "Vai al contenuto" non usa `#contenuto` (sarebbe letto come una rotta) ma sposta il focus via JavaScript.
+- **Timer sopra le rotte:** se il timer vivesse nella pagina Timer, aprire la Guida durante una sessione la azzererebbe. `TimerProvider` lo tiene in vita per tutta l'app.
 - **Contesto invece del prop drilling:** sessioni e preferenze sono disponibili a Home, Timer e Diario tramite `useMeditation()`.
 
 ## Struttura del progetto
@@ -62,14 +64,13 @@ progetto-react-meditazione/
 │   ├── App.jsx                 # mappa delle rotte
 │   ├── components/             # Layout, TimerRing, DurationPicker, SoundPicker, SessionList, Illustration
 │   ├── pages/                  # Home, Meditate, Guide, Journal, NotFound
-│   ├── hooks/                  # useTimer, useAmbientSound, useLocalStorage, useDocumentTitle
-│   ├── context/                # MeditationContext (reducer + Provider + hook)
+│   ├── hooks/                  # useTimer, useAmbientSound, useDocumentTitle
+│   ├── context/                # MeditationContext (sessioni e preferenze), TimerContext (timer condiviso)
 │   ├── utils/                  # time.js, stats.js, audio.js
 │   ├── data/content.js         # testi: benefici, passi, tecniche, FAQ
 │   └── styles/                 # base, layout, components, pages
 ├── tests/                      # test Vitest
 ├── vite.config.js
-├── netlify.toml
 └── package.json
 ```
 
@@ -87,20 +88,16 @@ npm test           # esegue i test
 
 ## Test
 
-`npm test` esegue **65 test automatici**:
+`npm test` esegue **72 test automatici**:
 
-- **Utilità:** formattazione del tempo, validazione dei minuti (1-180), singolare/plurale, statistiche e serie di giorni di fila.
+- **Utilità:** formattazione del tempo, validazione dei minuti (1-180), singolare/plurale, statistiche e serie di giorni di fila (anche nel giorno del cambio dell'ora legale).
 - **Timer:** reducer (start, tick, pausa, ripresa, reset, scadenza anche con scheda "addormentata") e hook con tempo simulato (conto alla rovescia, pausa senza scorrimento, `onComplete` una sola volta).
-- **Contesto:** aggiunta/cancellazione delle sessioni, salvataggio e ripristino, dati corrotti, uso fuori dal Provider.
-- **Pagine (integrazione):** navigazione, menu mobile, link dalla guida al timer, durata rapida e personalizzata, valori non validi, avvio/pausa/ripresa/azzeramento, focus da tastiera che resta sul pulsante quando il timer cambia stato, impostazioni bloccate durante la sessione, fine sessione che salva nel diario, titolo della scheda, diario con conferma di cancellazione.
+- **Contesto:** aggiunta/cancellazione delle sessioni, salvataggio e ripristino, dati corrotti e preferenze non valide, uso fuori dal Provider.
+- **Pagine (integrazione):** navigazione, menu mobile, link dalla guida al timer, durata rapida e personalizzata, valori non validi, avvio/pausa/ripresa/azzeramento, focus da tastiera che resta sul pulsante quando il timer cambia stato, impostazioni bloccate durante la sessione, fine sessione che salva nel diario, titolo della scheda, sessione che continua cambiando pagina, link della guida che non tocca una sessione in corso, "Vai al contenuto", diario con conferma di cancellazione (anche da tastiera) e sessioni salvate non valide.
 
 ## Pubblicazione
 
-`npm run build` genera `dist/` con percorsi relativi. Si può pubblicare su:
-
-- **GitHub Pages** (consigliato, già configurato): il workflow `.github/workflows/deploy.yml` a ogni push su `main` esegue i test, compila il progetto e pubblica `dist/`. Va attivato una volta sola in *Settings → Pages → Build and deployment → Source: **GitHub Actions***. Attenzione: con *Deploy from a branch* il sito non funzionerebbe, perché verrebbero pubblicati i sorgenti non compilati;
-- **Netlify** (collegando il repository: build `npm run build`, cartella `dist`, già in `netlify.toml`);
-- **Firebase Hosting**.
+Il sito è pubblicato su **GitHub Pages**: il workflow `.github/workflows/deploy.yml` a ogni push su `main` esegue i test, compila il progetto con `npm run build` (cartella `dist/`, percorsi relativi) e pubblica `dist/`. Va attivato una volta sola in *Settings → Pages → Build and deployment → Source: **GitHub Actions***. Con *Deploy from a branch* il sito non funzionerebbe, perché verrebbero pubblicati i sorgenti non compilati.
 
 ## Autore
 
