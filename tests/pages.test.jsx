@@ -14,6 +14,7 @@ vi.mock('../src/utils/audio.js', () => ({
   ],
   startAmbientSound: vi.fn(() => vi.fn()),
   playBell: vi.fn(),
+  unlockAudio: vi.fn(),
 }));
 
 function renderApp(route = '/') {
@@ -44,6 +45,18 @@ describe('Navigazione', () => {
   it('mostra una pagina "non trovata" per le rotte inesistenti', () => {
     renderApp('/pagina-che-non-esiste');
     expect(screen.getByRole('heading', { name: 'Pagina non trovata' })).toBeInTheDocument();
+  });
+
+  it('"Vai al contenuto" sposta il focus sul contenuto senza cambiare pagina', async () => {
+    const user = userEvent.setup();
+    renderApp('/guida');
+
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Vai al contenuto' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('main')).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Guida alle tecniche' })).toBeInTheDocument();
   });
 
   it('il menu mobile si apre e si chiude', async () => {
@@ -189,6 +202,36 @@ describe('Timer di meditazione', () => {
     expect(screen.getAllByText('5 minuti').length).toBeGreaterThan(0);
   });
 
+  it('cambiando pagina la sessione continua e in alto c\'è il tempo rimasto per tornare al timer', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+    const nav = screen.getByRole('navigation', { name: 'Menu principale' });
+
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(screen.queryByRole('link', { name: /Sessione in corso/ })).not.toBeInTheDocument(); // sul timer non serve
+
+    await user.click(within(nav).getByRole('link', { name: 'Guida' }));
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    const pill = screen.getByRole('link', { name: /Sessione in corso, 08:30 rimanenti/ });
+
+    await user.click(pill);
+    expect(screen.getByRole('timer')).toHaveTextContent('08:30'); // il tempo è andato avanti anche fuori dalla pagina
+    expect(screen.getByRole('button', { name: 'Pausa' })).toBeInTheDocument();
+  });
+
+  it('un link della guida non cambia la durata di una sessione in corso', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Menu principale' })).getByRole('link', { name: 'Guida' }));
+    await user.click(screen.getAllByRole('link', { name: /Prova con il timer \(15 min\)/ })[0]);
+
+    expect(screen.getByRole('timer')).toHaveTextContent(/^(10:00|09:5\d)$/);
+    expect(screen.getByRole('button', { name: 'Pausa' })).toBeInTheDocument();
+  });
+
   it('aggiorna il titolo della scheda con il tempo rimasto', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/meditazione');
@@ -226,5 +269,44 @@ describe('Diario', () => {
     await user.click(screen.getByRole('button', { name: 'Cancella cronologia' }));
     await user.click(screen.getByRole('button', { name: 'Sì, cancella' }));
     expect(screen.getByText(/Non hai ancora completato nessuna sessione/)).toBeInTheDocument();
+  });
+
+  it('da tastiera la conferma di cancellazione non perde mai il focus', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('calma:v1', JSON.stringify({
+      sessions: [{ id: 'a', date: new Date().toISOString(), minutes: 10 }],
+      preferences: { minutes: 10, sound: 'none' },
+    }));
+    renderApp('/diario');
+
+    screen.getByRole('button', { name: 'Cancella cronologia' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Annulla' })).toHaveFocus(); // la scelta sicura
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Cancella cronologia' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Sì, cancella' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText(/Non hai ancora completato nessuna sessione/)).toHaveFocus();
+  });
+
+  it('ignora le sessioni salvate non valide invece di mostrare "NaN"', () => {
+    window.localStorage.setItem('calma:v1', JSON.stringify({
+      sessions: [
+        { id: 'a', date: new Date().toISOString(), minutes: 10 },
+        { id: 'b', date: 'non è una data', minutes: 20 },
+        { id: 'c', date: new Date().toISOString(), minutes: 'tanti' },
+        null,
+      ],
+      preferences: { minutes: 10, sound: 'none' },
+    }));
+    renderApp('/diario');
+
+    expect(screen.getByText('sessione')).toBeInTheDocument(); // una sola sessione valida
+    expect(screen.getByText('10')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/NaN/);
   });
 });

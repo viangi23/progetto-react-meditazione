@@ -1,51 +1,33 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DurationPicker from '../components/DurationPicker.jsx';
 import SoundPicker from '../components/SoundPicker.jsx';
 import TimerRing from '../components/TimerRing.jsx';
 import { useMeditation } from '../context/MeditationContext.jsx';
-import { useAmbientSound } from '../hooks/useAmbientSound.js';
+import { useMeditationTimer } from '../context/TimerContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
-import { TIMER_STATUS, useTimer } from '../hooks/useTimer.js';
-import { playBell } from '../utils/audio.js';
+import { TIMER_STATUS } from '../hooks/useTimer.js';
 import { describeMinutes, formatTime, parseMinutes } from '../utils/time.js';
 
 /**
  * Pagina del timer: l'utente imposta la durata, avvia, mette in pausa, riprende o azzera.
  * Può arrivare con una durata già scelta dalla guida (es. /meditazione?min=10).
+ * Lo stato del timer sta in TimerContext: lasciando la pagina la sessione continua.
  */
 export default function Meditate() {
-  const { preferences, setPreferences, addSession } = useMeditation();
+  const { preferences, setPreferences } = useMeditation();
+  const timer = useMeditationTimer();
+  const { status, minutes, chooseMinutes, completedMinutes, canEditSettings } = timer;
   const [searchParams] = useSearchParams();
+  const minutesFromLink = parseMinutes(searchParams.get('min'));
 
-  const [minutes, setMinutes] = useState(() => parseMinutes(searchParams.get('min')) ?? preferences.minutes);
-  const [completedMinutes, setCompletedMinutes] = useState(null);
+  // Durata suggerita dalla guida: si applica solo se non c'è una sessione in corso.
+  useEffect(() => {
+    if (minutesFromLink !== null && canEditSettings) chooseMinutes(minutesFromLink, { remember: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo quando cambia il link
+  }, [minutesFromLink]);
 
-  const timer = useTimer(minutes, {
-    onComplete: () => {
-      addSession(minutes); // salva la sessione nel diario
-      setCompletedMinutes(minutes);
-      playBell();
-    },
-  });
-
-  const { status } = timer;
-  const isRunning = status === TIMER_STATUS.RUNNING;
-  const canEditSettings = status === TIMER_STATUS.IDLE || status === TIMER_STATUS.FINISHED;
-
-  useAmbientSound(preferences.sound, isRunning);
-  useDocumentTitle(isRunning ? formatTime(timer.remainingSeconds) : 'Timer');
-
-  function changeMinutes(value) {
-    setMinutes(value);
-    setCompletedMinutes(null);
-    setPreferences({ minutes: value });
-  }
-
-  function startNewSession() {
-    setCompletedMinutes(null);
-    timer.reset();
-  }
+  useDocumentTitle(status === TIMER_STATUS.RUNNING ? formatTime(timer.remainingSeconds) : 'Timer');
 
   // Un solo pulsante principale che cambia scritta e azione: resta lo stesso elemento,
   // così chi usa la tastiera non perde il focus quando il timer cambia stato.
@@ -53,7 +35,7 @@ export default function Meditate() {
     [TIMER_STATUS.IDLE]: { label: 'Inizia', onClick: timer.start },
     [TIMER_STATUS.RUNNING]: { label: 'Pausa', onClick: timer.pause },
     [TIMER_STATUS.PAUSED]: { label: 'Riprendi', onClick: timer.resume },
-    [TIMER_STATUS.FINISHED]: { label: 'Nuova sessione', onClick: startNewSession },
+    [TIMER_STATUS.FINISHED]: { label: 'Nuova sessione', onClick: timer.startNewSession },
   }[status];
 
   const primaryRef = useRef(null);
@@ -79,7 +61,7 @@ export default function Meditate() {
             <button ref={primaryRef} type="button" className="btn btn--primary btn--large" onClick={primaryAction.onClick}>
               {primaryAction.label}
             </button>
-            {(status === TIMER_STATUS.RUNNING || status === TIMER_STATUS.PAUSED) && (
+            {timer.inSession && (
               <button type="button" className="btn btn--ghost" onClick={resetTimer}>Azzera</button>
             )}
           </div>
@@ -93,12 +75,14 @@ export default function Meditate() {
         </div>
 
         <div className="settings">
-          <DurationPicker minutes={minutes} onChange={changeMinutes} disabled={!canEditSettings} />
+          <DurationPicker minutes={minutes} onChange={chooseMinutes} disabled={!canEditSettings} />
           <SoundPicker value={preferences.sound} onChange={(sound) => setPreferences({ sound })} disabled={status === TIMER_STATUS.RUNNING} />
           {!canEditSettings && (
             <p className="field__hint">Per cambiare durata o suono metti in pausa e premi “Azzera”.</p>
           )}
-          <p className="field__hint">Non sai da dove partire? Guarda le <Link to="/guida">tecniche guidate</Link>.</p>
+          <p className="field__hint">
+            Non sai da dove partire? Guarda le <Link to="/guida">tecniche guidate</Link>: il timer continua anche se cambi pagina.
+          </p>
         </div>
       </div>
     </section>

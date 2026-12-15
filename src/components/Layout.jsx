@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useMeditationTimer } from '../context/TimerContext.jsx';
+import { TIMER_STATUS } from '../hooks/useTimer.js';
+import { formatTime } from '../utils/time.js';
 
 const LINKS = [
   { to: '/', label: 'Home', end: true },
@@ -12,6 +15,17 @@ const LINKS = [
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  const mainRef = useRef(null);
+  const timer = useMeditationTimer();
+  const showSession = timer.inSession && pathname !== '/meditazione';
+  const sessionLabel = timer.status === TIMER_STATUS.PAUSED ? 'In pausa' : 'In corso';
+
+  // Il sito usa l'HashRouter: un normale link "#contenuto" cambierebbe la rotta e aprirebbe
+  // la pagina "non trovata". Quindi il link non cambia l'indirizzo: sposta solo il focus.
+  function skipToContent(event) {
+    event.preventDefault();
+    mainRef.current?.focus();
+  }
 
   // A ogni cambio di pagina: chiude il menu mobile e torna in cima.
   useEffect(() => {
@@ -21,7 +35,7 @@ export default function Layout() {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#contenuto">Vai al contenuto</a>
+      <a className="skip-link" href="#contenuto" onClick={skipToContent}>Vai al contenuto</a>
 
       <header className="site-header">
         <div className="container site-header__inner">
@@ -29,6 +43,19 @@ export default function Layout() {
             <span className="brand__mark" aria-hidden="true">◐</span>
             Calma
           </NavLink>
+
+          {showSession && (
+            <NavLink
+              to="/meditazione"
+              className="session-pill"
+              aria-label={`Sessione ${sessionLabel.toLowerCase()}, ${formatTime(timer.remainingSeconds)} rimanenti: torna al timer`}
+            >
+              <span aria-hidden="true">
+                <span className="session-pill__label">{sessionLabel} · </span>
+                {formatTime(timer.remainingSeconds)}
+              </span>
+            </NavLink>
+          )}
 
           <button
             type="button"
@@ -50,7 +77,7 @@ export default function Layout() {
         </div>
       </header>
 
-      <main id="contenuto" className="site-main">
+      <main id="contenuto" className="site-main" ref={mainRef} tabIndex={-1}>
         <Outlet />
       </main>
 

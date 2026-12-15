@@ -20,6 +20,15 @@ function getContext() {
   return sharedContext;
 }
 
+/**
+ * Da chiamare dentro un clic. Safari (soprattutto su iPhone) fa partire l'audio solo se il
+ * contesto audio nasce da un gesto dell'utente: senza questo la campana di fine sessione,
+ * che suona dopo minuti, resterebbe muta quando si medita in silenzio.
+ */
+export function unlockAudio() {
+  getContext();
+}
+
 /** Buffer di rumore: "white" per la pioggia, "brown" (più grave e morbido) per il vento. */
 function createNoiseBuffer(ctx, type) {
   const length = ctx.sampleRate * 2;
