@@ -3,8 +3,11 @@ import Illustration from '../components/Illustration.jsx';
 import { BENEFITS, FAQ, STEPS } from '../data/content.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useSessionStats } from '../hooks/useSessionStats.js';
-import { ROUTES } from '../routes.js';
+import { ROUTES, timerLink } from '../routes.js';
 import { plural } from '../utils/text.js';
+import { describeMinutes } from '../utils/time.js';
+
+const QUICK_START_MINUTES = 5; // usato sia nella scritta sia nel link, così non possono dire cose diverse
 
 export default function Home() {
   useDocumentTitle('');
@@ -85,7 +88,9 @@ export default function Home() {
               <p>{answer}</p>
             </details>
           ))}
-          <Link to={ROUTES.timer} className="btn btn--primary">Prova ora un timer da 5 minuti</Link>
+          <Link to={timerLink(QUICK_START_MINUTES)} className="btn btn--primary">
+            Prova ora un timer da {describeMinutes(QUICK_START_MINUTES)}
+          </Link>
         </div>
       </section>
     </>

@@ -315,6 +315,14 @@ describe('Home', () => {
     preferences: { minutes: 10, sound: 'none' },
   }));
 
+  it('"Prova ora un timer da 5 minuti" apre davvero 5 minuti', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await user.click(screen.getByRole('link', { name: 'Prova ora un timer da 5 minuti' }));
+    expect(screen.getByRole('timer')).toHaveTextContent('05:00');
+  });
+
   it('riassume le sessioni con singolare e plurale giusti', () => {
     saveSessions(1);
     const { unmount } = renderApp('/');
