@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DurationPicker from '../components/DurationPicker.jsx';
 import SoundPicker from '../components/SoundPicker.jsx';
@@ -17,14 +17,18 @@ import { describeMinutes, formatTime, parseMinutes } from '../utils/time.js';
 export default function Meditate() {
   const { preferences, setPreferences } = useMeditation();
   const timer = useMeditationTimer();
-  const { status, minutes, chooseMinutes, completedMinutes, canEditSettings } = timer;
+  const { status, minutes, inSession } = timer;
   const [searchParams] = useSearchParams();
   const minutesFromLink = parseMinutes(searchParams.get('min'));
 
-  // Durata suggerita dalla guida: si applica solo se non c'è una sessione in corso.
+  // Durata suggerita dalla guida: azzera il timer (anche se i minuti sono gli stessi di prima), ma non
+  // interrompe una sessione in corso e non diventa la preferenza dell'utente. `useEffectEvent` legge lo
+  // stato aggiornato del timer senza far ripartire l'effetto: conta solo quando si apre il link.
+  const applyMinutesFromLink = useEffectEvent((value) => {
+    if (!inSession) timer.setMinutes(value);
+  });
   useEffect(() => {
-    if (minutesFromLink !== null && canEditSettings) chooseMinutes(minutesFromLink, { remember: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo quando cambia il link
+    if (minutesFromLink !== null) applyMinutesFromLink(minutesFromLink);
   }, [minutesFromLink]);
 
   useDocumentTitle(status === TIMER_STATUS.RUNNING ? formatTime(timer.remainingSeconds) : 'Timer');
@@ -35,7 +39,7 @@ export default function Meditate() {
     [TIMER_STATUS.IDLE]: { label: 'Inizia', onClick: timer.start },
     [TIMER_STATUS.RUNNING]: { label: 'Pausa', onClick: timer.pause },
     [TIMER_STATUS.PAUSED]: { label: 'Riprendi', onClick: timer.resume },
-    [TIMER_STATUS.FINISHED]: { label: 'Nuova sessione', onClick: timer.startNewSession },
+    [TIMER_STATUS.FINISHED]: { label: 'Nuova sessione', onClick: timer.reset },
   }[status];
 
   const primaryRef = useRef(null);
@@ -61,23 +65,23 @@ export default function Meditate() {
             <button ref={primaryRef} type="button" className="btn btn--primary btn--large" onClick={primaryAction.onClick}>
               {primaryAction.label}
             </button>
-            {timer.inSession && (
+            {inSession && (
               <button type="button" className="btn btn--ghost" onClick={resetTimer}>Azzera</button>
             )}
           </div>
 
-          {completedMinutes !== null && (
+          {status === TIMER_STATUS.FINISHED && (
             <div className="notice notice--success" role="status">
-              <strong>Ben fatto!</strong> Hai meditato per {describeMinutes(completedMinutes)}.
+              <strong>Ben fatto!</strong> Hai meditato per {describeMinutes(minutes)}.
               La sessione è stata salvata nel <Link to="/diario">diario</Link>.
             </div>
           )}
         </div>
 
         <div className="settings">
-          <DurationPicker minutes={minutes} onChange={chooseMinutes} disabled={!canEditSettings} />
+          <DurationPicker minutes={minutes} onChange={timer.chooseMinutes} disabled={inSession} />
           <SoundPicker value={preferences.sound} onChange={(sound) => setPreferences({ sound })} disabled={status === TIMER_STATUS.RUNNING} />
-          {!canEditSettings && (
+          {inSession && (
             <p className="field__hint">Per cambiare durata o suono metti in pausa e premi “Azzera”.</p>
           )}
           <p className="field__hint">

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext } from 'react';
 import { useAmbientSound } from '../hooks/useAmbientSound.js';
 import { TIMER_STATUS, useTimer } from '../hooks/useTimer.js';
 import { playBell, unlockAudio } from '../utils/audio.js';
@@ -10,29 +10,21 @@ const TimerContext = createContext(null);
  * Il timer vive QUI, sopra le pagine, e non dentro la pagina Timer: così una sessione
  * continua anche se l'utente va a leggere la Guida o il Diario e poi torna.
  * Contiene anche il suono di sottofondo, che quindi non si interrompe cambiando pagina.
+ *
+ * La durata appartiene a `useTimer`: qui non se ne tiene una copia. `preferences.minutes` è un
+ * altro dato, l'ultima scelta salvata nel browser, e serve solo come durata di partenza.
  */
 export function TimerProvider({ children }) {
   const { preferences, setPreferences, addSession } = useMeditation();
-  const [minutes, setMinutes] = useState(preferences.minutes);
-  const [completedMinutes, setCompletedMinutes] = useState(null);
-
-  const timer = useTimer(minutes, {
-    onComplete: () => {
+  const timer = useTimer(preferences.minutes, {
+    onComplete: (minutes) => {
       addSession(minutes); // salva la sessione nel diario
-      setCompletedMinutes(minutes);
       playBell();
     },
   });
 
-  const { status } = timer;
+  const { status, setMinutes } = timer;
   useAmbientSound(preferences.sound, status === TIMER_STATUS.RUNNING);
-
-  /** Nuova durata. `remember: false` per le durate che arrivano da un link della guida. */
-  function chooseMinutes(value, { remember = true } = {}) {
-    setMinutes(value);
-    setCompletedMinutes(null);
-    if (remember) setPreferences({ minutes: value });
-  }
 
   // Il valore cambia a ogni scatto del timer: lo leggono solo il Timer e la barra in alto.
   const value = {
@@ -43,15 +35,12 @@ export function TimerProvider({ children }) {
       unlockAudio();
       timer.start();
     },
-    startNewSession: () => {
-      setCompletedMinutes(null);
-      timer.reset();
+    // Durata scelta dall'utente nella pagina: cambia il timer e viene ricordata per la prossima volta.
+    chooseMinutes: (minutes) => {
+      setMinutes(minutes);
+      setPreferences({ minutes });
     },
-    minutes,
-    chooseMinutes,
-    completedMinutes,
     inSession: status === TIMER_STATUS.RUNNING || status === TIMER_STATUS.PAUSED,
-    canEditSettings: status === TIMER_STATUS.IDLE || status === TIMER_STATUS.FINISHED,
   };
 
   return <TimerContext.Provider value={value}>{children}</TimerContext.Provider>;

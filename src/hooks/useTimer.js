@@ -8,6 +8,7 @@ export const TIMER_STATUS = {
 };
 
 const TICK_MS = 250;
+const MINUTE_MS = 60 * 1000;
 
 /**
  * Stato del timer. Non si "conta" un secondo alla volta (il browser rallenta i timer
@@ -54,19 +55,16 @@ export function timerReducer(state, action) {
 }
 
 /**
- * Hook del timer di meditazione.
- * @param {number} durationMinutes durata iniziale in minuti
- * @param {{onComplete?: () => void}} options callback chiamata UNA volta a fine tempo
+ * Hook del timer di meditazione. È l'UNICO proprietario della durata: chi lo usa la legge
+ * da `minutes` e la cambia con `setMinutes`, senza tenerne una copia.
+ * @param {number} initialMinutes durata iniziale in minuti (come in `useState`, conta solo al primo render)
+ * @param {{onComplete?: (minutes: number) => void}} options callback chiamata UNA volta a fine tempo
  */
-export function useTimer(durationMinutes, { onComplete } = {}) {
-  const [state, dispatch] = useReducer(timerReducer, durationMinutes * 60 * 1000, initTimer);
+export function useTimer(initialMinutes, { onComplete } = {}) {
+  const [state, dispatch] = useReducer(timerReducer, initialMinutes * MINUTE_MS, initTimer);
+  const minutes = state.durationMs / MINUTE_MS;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
-
-  // Quando cambia la durata (da fuori) il timer riparte da zero.
-  useEffect(() => {
-    dispatch({ type: 'setDuration', durationMs: durationMinutes * 60 * 1000 });
-  }, [durationMinutes]);
 
   // Mentre è in corso, controlla l'ora a intervalli regolari.
   useEffect(() => {
@@ -77,16 +75,18 @@ export function useTimer(durationMinutes, { onComplete } = {}) {
 
   // Avvisa quando il tempo finisce.
   useEffect(() => {
-    if (state.status === TIMER_STATUS.FINISHED) onCompleteRef.current?.();
-  }, [state.status]);
+    if (state.status === TIMER_STATUS.FINISHED) onCompleteRef.current?.(minutes);
+  }, [state.status, minutes]);
 
   const start = useCallback(() => dispatch({ type: 'start', now: Date.now() }), []);
   const pause = useCallback(() => dispatch({ type: 'pause', now: Date.now() }), []);
   const resume = useCallback(() => dispatch({ type: 'resume', now: Date.now() }), []);
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
+  // Azzera SEMPRE il timer, anche se i minuti sono gli stessi di prima.
+  const setMinutes = useCallback((value) => dispatch({ type: 'setDuration', durationMs: value * MINUTE_MS }), []);
 
   const remainingSeconds = Math.ceil(state.remainingMs / 1000);
   const progress = state.durationMs === 0 ? 0 : 1 - state.remainingMs / state.durationMs; // da 0 a 1
 
-  return { status: state.status, remainingSeconds, progress, start, pause, resume, reset };
+  return { status: state.status, minutes, remainingSeconds, progress, start, pause, resume, reset, setMinutes };
 }

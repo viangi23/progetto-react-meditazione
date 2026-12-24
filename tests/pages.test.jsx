@@ -232,6 +232,34 @@ describe('Timer di meditazione', () => {
     expect(screen.getByRole('button', { name: 'Pausa' })).toBeInTheDocument();
   });
 
+  it('finita una sessione da 5 minuti, una tecnica da 5 minuti riparte da 05:00', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: '5 min' }));
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await act(async () => { vi.advanceTimersByTime(5 * 60_000 + 1000); });
+    expect(screen.getByRole('timer')).toHaveTextContent('00:00');
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Menu principale' })).getByRole('link', { name: 'Guida' }));
+    await user.click(screen.getAllByRole('link', { name: /Prova con il timer \(5 min\)/ })[0]);
+
+    expect(screen.getByRole('timer')).toHaveTextContent('05:00');
+    expect(screen.getByRole('button', { name: 'Inizia' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument(); // il messaggio della sessione finita non serve più
+  });
+
+  it('una sessione avviata da un link della guida può finire: il link non la azzera', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione?min=5');
+
+    await user.click(screen.getByRole('button', { name: 'Inizia' }));
+    await act(async () => { vi.advanceTimersByTime(5 * 60_000 + 1000); });
+
+    expect(screen.getByRole('timer')).toHaveTextContent('00:00');
+    expect(screen.getByRole('status')).toHaveTextContent(/Hai meditato per 5 minuti/);
+  });
+
   it('aggiorna il titolo della scheda con il tempo rimasto', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/meditazione');
