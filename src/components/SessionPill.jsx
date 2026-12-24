@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useMeditationTimer } from '../context/TimerContext.jsx';
-import { TIMER_STATUS } from '../hooks/useTimer.js';
+import { STATUS_LABELS } from '../data/statusLabels.js';
 import { formatTime } from '../utils/time.js';
 
 /**
@@ -12,7 +12,7 @@ export default function SessionPill() {
   const { pathname } = useLocation();
   if (!inSession || pathname === '/meditazione') return null;
 
-  const label = status === TIMER_STATUS.PAUSED ? 'In pausa' : 'In corso';
+  const label = STATUS_LABELS[status];
   const time = formatTime(remainingSeconds);
 
   return (

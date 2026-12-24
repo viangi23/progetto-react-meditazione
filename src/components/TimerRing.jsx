@@ -1,15 +1,8 @@
-import { TIMER_STATUS } from '../hooks/useTimer.js';
+import { STATUS_LABELS } from '../data/statusLabels.js';
 import { formatTime } from '../utils/time.js';
 
 const RADIUS = 110;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-const STATUS_LABEL = {
-  [TIMER_STATUS.IDLE]: 'Pronto',
-  [TIMER_STATUS.RUNNING]: 'In corso',
-  [TIMER_STATUS.PAUSED]: 'In pausa',
-  [TIMER_STATUS.FINISHED]: 'Sessione completata',
-};
 
 /** Timer circolare: il cerchio si riempie con il passare del tempo e al centro c'è il tempo rimasto. */
 export default function TimerRing({ remainingSeconds, progress, status }) {
@@ -34,7 +27,7 @@ export default function TimerRing({ remainingSeconds, progress, status }) {
         <span className="timer-ring__time" role="timer" aria-label="Tempo rimanente">
           {formatTime(remainingSeconds)}
         </span>
-        <span className="timer-ring__status" aria-live="polite">{STATUS_LABEL[status]}</span>
+        <span className="timer-ring__status" aria-live="polite">{STATUS_LABELS[status]}</span>
       </div>
     </div>
   );
