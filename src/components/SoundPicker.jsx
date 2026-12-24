@@ -1,6 +1,6 @@
-import { AMBIENT_SOUNDS } from '../utils/audio.js';
+import { AMBIENT_SOUNDS } from '../data/sounds.js';
 
-/** Scelta del suono d'ambiente (silenzio, pioggia, vento). */
+/** Scelta del suono d'ambiente tra quelli elencati in `data/sounds.js`. */
 export default function SoundPicker({ value, onChange, disabled }) {
   return (
     <fieldset className="picker" disabled={disabled}>

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
-import { AMBIENT_SOUNDS } from '../utils/audio.js';
+import { AMBIENT_SOUNDS } from '../data/sounds.js';
 import { parseMinutes } from '../utils/time.js';
 
 const STORAGE_KEY = 'calma:v1';

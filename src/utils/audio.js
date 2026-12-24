@@ -1,13 +1,10 @@
+import { AMBIENT_SOUNDS } from '../data/sounds.js';
+
 /**
  * Suoni generati con la Web Audio API: nessun file audio da scaricare.
  * Tutto è creato al clic dell'utente (i browser bloccano l'audio automatico).
+ * Quali suoni esistono e come sono fatti lo dice `data/sounds.js`: qui non ci sono casi particolari.
  */
-
-export const AMBIENT_SOUNDS = [
-  { id: 'none', label: 'Silenzio' },
-  { id: 'rain', label: 'Pioggia' },
-  { id: 'wind', label: 'Vento' },
-];
 
 let sharedContext = null;
 
@@ -29,41 +26,44 @@ export function unlockAudio() {
   getContext();
 }
 
-/** Buffer di rumore: "white" per la pioggia, "brown" (più grave e morbido) per il vento. */
-function createNoiseBuffer(ctx, type) {
-  const length = ctx.sampleRate * 2;
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < length; i += 1) {
-    const white = Math.random() * 2 - 1;
-    if (type === 'brown') {
-      last = (last + 0.02 * white) / 1.02;
+/** Tipi di rumore: ognuno riempie `data` con i suoi campioni. */
+const NOISE_GENERATORS = {
+  white(data) {
+    for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * 0.5;
+  },
+  brown(data) {
+    let last = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
       data[i] = last * 3.5;
-    } else {
-      data[i] = white * 0.5;
     }
-  }
+  },
+};
+
+function createNoiseBuffer(ctx, noise) {
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); // 2 secondi, ripetuti in loop
+  NOISE_GENERATORS[noise](buffer.getChannelData(0));
   return buffer;
 }
 
-/** Avvia un suono d'ambiente in loop. Restituisce la funzione per fermarlo (o `null`). */
+/** Avvia un suono d'ambiente in loop. Restituisce la funzione per fermarlo (o `null` se non c'è nulla da suonare). */
 export function startAmbientSound(id) {
-  if (id === 'none') return null;
+  const sound = AMBIENT_SOUNDS.find((item) => item.id === id);
+  if (!sound?.noise) return null;
   const ctx = getContext();
   if (!ctx) return null;
 
   const source = ctx.createBufferSource();
-  source.buffer = createNoiseBuffer(ctx, id === 'wind' ? 'brown' : 'white');
+  source.buffer = createNoiseBuffer(ctx, sound.noise);
   source.loop = true;
 
   const filter = ctx.createBiquadFilter();
-  filter.type = id === 'wind' ? 'lowpass' : 'highpass';
-  filter.frequency.value = id === 'wind' ? 500 : 1200;
+  filter.type = sound.filter;
+  filter.frequency.value = sound.frequency;
 
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(id === 'wind' ? 0.5 : 0.18, ctx.currentTime + 1.5); // dissolvenza in entrata
+  gain.gain.exponentialRampToValueAtTime(sound.volume, ctx.currentTime + 1.5); // dissolvenza in entrata
 
   source.connect(filter).connect(gain).connect(ctx.destination);
   source.start();

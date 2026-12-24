@@ -7,11 +7,6 @@ import { MeditationProvider } from '../src/context/MeditationContext.jsx';
 
 // Il suono usa la Web Audio API (assente in jsdom): lo sostituiamo con funzioni vuote.
 vi.mock('../src/utils/audio.js', () => ({
-  AMBIENT_SOUNDS: [
-    { id: 'none', label: 'Silenzio' },
-    { id: 'rain', label: 'Pioggia' },
-    { id: 'wind', label: 'Vento' },
-  ],
   startAmbientSound: vi.fn(() => vi.fn()),
   playBell: vi.fn(),
   unlockAudio: vi.fn(),

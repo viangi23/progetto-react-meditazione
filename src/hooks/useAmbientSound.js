@@ -7,7 +7,7 @@ import { startAmbientSound } from '../utils/audio.js';
  */
 export function useAmbientSound(soundId, active) {
   useEffect(() => {
-    if (!active || soundId === 'none') return undefined;
+    if (!active) return undefined;
     const stop = startAmbientSound(soundId);
     return () => stop?.();
   }, [soundId, active]);
