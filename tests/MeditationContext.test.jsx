@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { MeditationProvider, meditationReducer, useMeditation } from '../src/context/MeditationContext.jsx';
 
@@ -11,6 +11,16 @@ describe('meditationReducer', () => {
 
     expect(second.sessions.map((s) => s.minutes)).toEqual([10, 5]);
     expect(new Set(second.sessions.map((s) => s.id)).size).toBe(2); // id univoci
+  });
+
+  it('è una funzione pura: non legge l\'ora, quindi stessa azione stesso risultato', () => {
+    const now = vi.spyOn(globalThis, 'Date');
+    meditationReducer(empty, { type: 'sessionAdded', minutes: 5 }); // anche se la data manca, non la inventa
+    expect(now).not.toHaveBeenCalled();
+    now.mockRestore();
+
+    const action = { type: 'sessionAdded', minutes: 5, date: '2026-10-06T08:00:00.000Z' };
+    expect(meditationReducer(empty, action)).toEqual(meditationReducer(empty, action));
   });
 
   it('cancella tutte le sessioni ma mantiene le preferenze', () => {
@@ -30,11 +40,19 @@ describe('meditationReducer', () => {
 
 describe('MeditationProvider', () => {
   const wrapper = ({ children }) => <MeditationProvider>{children}</MeditationProvider>;
+  afterEach(() => vi.useRealTimers());
 
   it('parte con i valori predefiniti', () => {
     const { result } = renderHook(() => useMeditation(), { wrapper });
     expect(result.current.sessions).toEqual([]);
     expect(result.current.preferences).toEqual({ minutes: 10, sound: 'none' });
+  });
+
+  it('addSession salva la sessione con la data di adesso', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T07:30:00.000Z') });
+    const { result } = renderHook(() => useMeditation(), { wrapper });
+    act(() => result.current.addSession(10));
+    expect(result.current.sessions[0]).toMatchObject({ date: '2026-12-24T07:30:00.000Z', minutes: 10 });
   });
 
   it('salva e ripristina le sessioni dal browser', () => {
@@ -45,18 +63,6 @@ describe('MeditationProvider', () => {
     const second = renderHook(() => useMeditation(), { wrapper });
     expect(second.result.current.sessions).toHaveLength(1);
     expect(second.result.current.sessions[0].minutes).toBe(15);
-  });
-
-  it('se i dati salvati sono corrotti riparte dai valori predefiniti', () => {
-    window.localStorage.setItem('calma:v1', '{non è json');
-    const { result } = renderHook(() => useMeditation(), { wrapper });
-    expect(result.current.sessions).toEqual([]);
-  });
-
-  it('preferenze salvate non valide tornano ai valori predefiniti', () => {
-    window.localStorage.setItem('calma:v1', JSON.stringify({ sessions: [], preferences: { minutes: 500, sound: 'tuono' } }));
-    const { result } = renderHook(() => useMeditation(), { wrapper });
-    expect(result.current.preferences).toEqual({ minutes: 10, sound: 'none' });
   });
 
   it('useMeditation fuori dal Provider segnala l\'errore', () => {

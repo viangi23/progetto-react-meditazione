@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Illustration from '../components/Illustration.jsx';
 import { TECHNIQUES } from '../data/content.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { timerLink } from '../routes.js';
 import { describeMinutes } from '../utils/time.js';
 
 export default function Guide() {
@@ -27,7 +28,7 @@ export default function Guide() {
               <ol className="technique-steps">
                 {technique.steps.map((step) => <li key={step}>{step}</li>)}
               </ol>
-              <Link className="btn btn--primary" to={`/meditazione?min=${technique.minutes}`}>
+              <Link className="btn btn--primary" to={timerLink(technique.minutes)}>
                 Prova con il timer ({technique.minutes} min)
               </Link>
             </div>

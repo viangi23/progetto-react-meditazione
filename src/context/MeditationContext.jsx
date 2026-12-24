@@ -1,19 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
-import { AMBIENT_SOUNDS } from '../utils/audio.js';
-import { parseMinutes } from '../utils/time.js';
+import { loadState, saveState } from '../utils/storage.js';
 
-const STORAGE_KEY = 'calma:v1';
-const DEFAULT_STATE = {
-  sessions: [], // sessioni completate: { id, date (ISO), minutes }
-  preferences: { minutes: 10, sound: 'none' }, // ultime scelte dell'utente
-};
-
-/** Logica dello stato condiviso: funzione pura, quindi facile da testare. */
+/**
+ * Logica dello stato condiviso. È una funzione pura: con lo stesso stato e la stessa azione dà sempre lo stesso
+ * risultato. Per questo non legge l'ora: la data della sessione arriva dentro l'azione.
+ */
 export function meditationReducer(state, action) {
   switch (action.type) {
     case 'sessionAdded': {
-      const date = action.date ?? new Date().toISOString();
-      const session = { id: `${Date.parse(date)}-${state.sessions.length}`, date, minutes: action.minutes };
+      const { date, minutes } = action;
+      const session = { id: `${Date.parse(date)}-${state.sessions.length}`, date, minutes };
       return { ...state, sessions: [session, ...state.sessions] }; // le più recenti per prime
     }
     case 'sessionsCleared':
@@ -22,36 +18,6 @@ export function meditationReducer(state, action) {
       return { ...state, preferences: { ...state.preferences, ...action.changes } };
     default:
       return state;
-  }
-}
-
-/** Una sessione salvata è usabile solo se ha una data vera e una durata valida (1-180 minuti). */
-function isValidSession(session) {
-  return typeof session?.date === 'string'
-    && !Number.isNaN(Date.parse(session.date))
-    && parseMinutes(session.minutes) === session.minutes;
-}
-
-/**
- * Legge lo stato salvato. Il localStorage si può modificare a mano (o rovinare): ogni valore
- * viene controllato e quello non valido si scarta, invece di mostrare "NaN minuti" nel diario.
- */
-function loadState() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
-    if (!saved || !Array.isArray(saved.sessions)) return DEFAULT_STATE;
-
-    const sessions = saved.sessions
-      .filter(isValidSession)
-      .map(({ id, date, minutes }, index) => ({ id: typeof id === 'string' ? id : `${Date.parse(date)}-${index}`, date, minutes }));
-    const sound = saved.preferences?.sound;
-    const preferences = {
-      minutes: parseMinutes(saved.preferences?.minutes) ?? DEFAULT_STATE.preferences.minutes,
-      sound: AMBIENT_SOUNDS.some(({ id }) => id === sound) ? sound : DEFAULT_STATE.preferences.sound,
-    };
-    return { sessions, preferences };
-  } catch {
-    return DEFAULT_STATE;
   }
 }
 
@@ -65,18 +31,14 @@ export function MeditationProvider({ children }) {
   const [state, dispatch] = useReducer(meditationReducer, undefined, loadState);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* salvataggio non disponibile: l'app funziona comunque */
-    }
+    saveState(state);
   }, [state]);
 
   const value = useMemo(
     () => ({
       sessions: state.sessions,
       preferences: state.preferences,
-      addSession: (minutes, date) => dispatch({ type: 'sessionAdded', minutes, date }),
+      addSession: (minutes) => dispatch({ type: 'sessionAdded', minutes, date: new Date().toISOString() }),
       clearSessions: () => dispatch({ type: 'sessionsCleared' }),
       setPreferences: (changes) => dispatch({ type: 'preferencesChanged', changes }),
     }),

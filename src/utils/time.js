@@ -1,3 +1,5 @@
+import { plural } from './text.js';
+
 /** Durata minima e massima impostabile dall'utente (in minuti). */
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 180;
@@ -29,5 +31,5 @@ export function parseMinutes(value) {
 
 /** Descrive una durata in italiano: 1 → "1 minuto", 10 → "10 minuti". */
 export function describeMinutes(minutes) {
-  return `${minutes} ${minutes === 1 ? 'minuto' : 'minuti'}`;
+  return `${minutes} ${plural(minutes, 'minuto', 'minuti')}`;
 }

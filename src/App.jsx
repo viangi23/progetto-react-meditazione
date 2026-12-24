@@ -6,6 +6,7 @@ import Meditate from './pages/Meditate.jsx';
 import Guide from './pages/Guide.jsx';
 import Journal from './pages/Journal.jsx';
 import NotFound from './pages/NotFound.jsx';
+import { ROUTES } from './routes.js';
 
 /**
  * Mappa delle pagine: ogni rotta è una pagina dentro il layout comune (menu + footer).
@@ -16,10 +17,10 @@ export default function App() {
     <TimerProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="meditazione" element={<Meditate />} />
-          <Route path="guida" element={<Guide />} />
-          <Route path="diario" element={<Journal />} />
+          <Route path={ROUTES.home} element={<Home />} />
+          <Route path={ROUTES.timer} element={<Meditate />} />
+          <Route path={ROUTES.guide} element={<Guide />} />
+          <Route path={ROUTES.journal} element={<Journal />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

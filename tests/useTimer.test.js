@@ -96,6 +96,7 @@ describe('useTimer (con tempo simulato)', () => {
     expect(result.current.status).toBe(TIMER_STATUS.FINISHED);
     expect(result.current.remainingSeconds).toBe(0);
     expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith(1); // i minuti della sessione
 
     act(() => { vi.advanceTimersByTime(10_000); });
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -110,11 +111,21 @@ describe('useTimer (con tempo simulato)', () => {
     expect(result.current).toMatchObject({ status: TIMER_STATUS.IDLE, remainingSeconds: 300 });
   });
 
-  it('cambiando la durata il timer riparte da zero con il nuovo valore', () => {
-    const { result, rerender } = renderHook(({ minutes }) => useTimer(minutes), { initialProps: { minutes: 5 } });
+  it('setMinutes cambia la durata e azzera il timer', () => {
+    const { result } = renderHook(() => useTimer(5));
     act(() => result.current.start());
-    rerender({ minutes: 20 });
+    act(() => result.current.setMinutes(20));
 
-    expect(result.current).toMatchObject({ status: TIMER_STATUS.IDLE, remainingSeconds: 1200 });
+    expect(result.current).toMatchObject({ status: TIMER_STATUS.IDLE, minutes: 20, remainingSeconds: 1200 });
+  });
+
+  it('setMinutes azzera il timer anche se i minuti sono gli stessi', () => {
+    const { result } = renderHook(() => useTimer(5));
+    act(() => result.current.start());
+    act(() => { vi.advanceTimersByTime(5 * 60_000); });
+    expect(result.current.status).toBe(TIMER_STATUS.FINISHED);
+
+    act(() => result.current.setMinutes(5));
+    expect(result.current).toMatchObject({ status: TIMER_STATUS.IDLE, minutes: 5, remainingSeconds: 300 });
   });
 });
