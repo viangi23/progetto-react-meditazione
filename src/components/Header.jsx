@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { ROUTES } from '../routes.js';
 import SessionPill from './SessionPill.jsx';
 
 const LINKS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/meditazione', label: 'Timer' },
-  { to: '/guida', label: 'Guida' },
-  { to: '/diario', label: 'Diario' },
+  { to: ROUTES.home, label: 'Home', end: true },
+  { to: ROUTES.timer, label: 'Timer' },
+  { to: ROUTES.guide, label: 'Guida' },
+  { to: ROUTES.journal, label: 'Diario' },
 ];
 
 /** Barra in alto: logo, sessione in corso e menu (su mobile si apre con un pulsante). */
@@ -25,7 +26,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="container site-header__inner">
-        <NavLink to="/" className="brand" aria-label="Calma, vai alla home">
+        <NavLink to={ROUTES.home} className="brand" aria-label="Calma, vai alla home">
           <span className="brand__mark" aria-hidden="true">◐</span>
           Calma
         </NavLink>

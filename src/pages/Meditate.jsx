@@ -7,6 +7,7 @@ import { useMeditation } from '../context/MeditationContext.jsx';
 import { useMeditationTimer } from '../context/TimerContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { TIMER_STATUS } from '../hooks/useTimer.js';
+import { MINUTES_PARAM, ROUTES } from '../routes.js';
 import { MAX_MINUTES, MIN_MINUTES, describeMinutes, formatTime, parseMinutes } from '../utils/time.js';
 
 /**
@@ -19,7 +20,7 @@ export default function Meditate() {
   const timer = useMeditationTimer();
   const { status, minutes, inSession } = timer;
   const [searchParams] = useSearchParams();
-  const minutesFromLink = parseMinutes(searchParams.get('min'));
+  const minutesFromLink = parseMinutes(searchParams.get(MINUTES_PARAM));
 
   // Durata suggerita dalla guida: azzera il timer (anche se i minuti sono gli stessi di prima), ma non
   // interrompe una sessione in corso e non diventa la preferenza dell'utente. `useEffectEvent` legge lo
@@ -113,7 +114,7 @@ export default function Meditate() {
           {status === TIMER_STATUS.FINISHED && (
             <div className="notice notice--success" role="status">
               <strong>Ben fatto!</strong> Hai meditato per {describeMinutes(minutes)}.
-              La sessione è stata salvata nel <Link to="/diario">diario</Link>.
+              La sessione è stata salvata nel <Link to={ROUTES.journal}>diario</Link>.
             </div>
           )}
         </div>
@@ -133,7 +134,7 @@ export default function Meditate() {
             <p className="field__hint">Per cambiare durata o suono metti in pausa e premi “Azzera”.</p>
           )}
           <p className="field__hint">
-            Non sai da dove partire? Guarda le <Link to="/guida">tecniche guidate</Link>: il timer continua anche se cambi pagina.
+            Non sai da dove partire? Guarda le <Link to={ROUTES.guide}>tecniche guidate</Link>: il timer continua anche se cambi pagina.
           </p>
         </div>
       </div>

@@ -3,6 +3,7 @@ import Illustration from '../components/Illustration.jsx';
 import { BENEFITS, FAQ, STEPS } from '../data/content.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useSessionStats } from '../hooks/useSessionStats.js';
+import { ROUTES } from '../routes.js';
 import { plural } from '../utils/text.js';
 
 export default function Home() {
@@ -21,8 +22,8 @@ export default function Home() {
               Bastano pochi minuti al giorno.
             </p>
             <div className="hero__actions">
-              <Link to="/meditazione" className="btn btn--primary">Inizia a meditare</Link>
-              <Link to="/guida" className="btn btn--ghost">Scopri le tecniche</Link>
+              <Link to={ROUTES.timer} className="btn btn--primary">Inizia a meditare</Link>
+              <Link to={ROUTES.guide} className="btn btn--ghost">Scopri le tecniche</Link>
             </div>
             {count > 0 && (
               <p className="hero__stats">
@@ -84,7 +85,7 @@ export default function Home() {
               <p>{answer}</p>
             </details>
           ))}
-          <Link to="/meditazione" className="btn btn--primary">Prova ora un timer da 5 minuti</Link>
+          <Link to={ROUTES.timer} className="btn btn--primary">Prova ora un timer da 5 minuti</Link>
         </div>
       </section>
     </>

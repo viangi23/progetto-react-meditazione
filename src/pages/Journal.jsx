@@ -4,6 +4,7 @@ import SessionList from '../components/SessionList.jsx';
 import { useMeditation } from '../context/MeditationContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useSessionStats } from '../hooks/useSessionStats.js';
+import { ROUTES } from '../routes.js';
 import { plural } from '../utils/text.js';
 
 function Stat({ value, label }) {
@@ -59,7 +60,7 @@ export default function Journal() {
       {count === 0 ? (
         <div className="empty">
           <p ref={emptyRef} tabIndex={-1}>Non hai ancora completato nessuna sessione.</p>
-          <Link to="/meditazione" className="btn btn--primary">Fai la prima sessione</Link>
+          <Link to={ROUTES.timer} className="btn btn--primary">Fai la prima sessione</Link>
         </div>
       ) : (
         <>
