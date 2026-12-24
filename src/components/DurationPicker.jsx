@@ -1,3 +1,4 @@
+import Chip from './Chip.jsx';
 import { MAX_MINUTES, MIN_MINUTES, PRESET_MINUTES, describeMinutes } from '../utils/time.js';
 
 /**
@@ -12,15 +13,9 @@ export default function DurationPicker({ minutes, text, error, onPreset, onTextC
 
       <div className="chips" role="group" aria-label="Durate rapide">
         {PRESET_MINUTES.map((preset) => (
-          <button
-            key={preset}
-            type="button"
-            className={`chip ${preset === minutes ? 'chip--active' : ''}`}
-            aria-pressed={preset === minutes}
-            onClick={() => onPreset(preset)}
-          >
+          <Chip key={preset} active={preset === minutes} onClick={() => onPreset(preset)}>
             {preset} min
-          </button>
+          </Chip>
         ))}
       </div>
 

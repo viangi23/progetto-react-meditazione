@@ -213,6 +213,16 @@ describe('Timer di meditazione', () => {
     expect(screen.getByLabelText(/Oppure scegli tu/)).toBeDisabled();
   });
 
+  it('sceglie il suono di sottofondo e lo ricorda', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+
+    await user.click(screen.getByRole('button', { name: 'Pioggia' }));
+    expect(screen.getByRole('button', { name: 'Pioggia' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Silenzio' })).toHaveAttribute('aria-pressed', 'false');
+    expect(JSON.parse(window.localStorage.getItem('calma:v1')).preferences.sound).toBe('rain');
+  });
+
   it('a fine sessione mostra il messaggio e la salva nel diario', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/meditazione');
