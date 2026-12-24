@@ -1,5 +1,5 @@
 # Pubblica il sito su GitHub Pages a ogni push sul ramo main.
-# Un progetto Vite va COMPILATO prima di essere pubblicato: questo workflow esegue i test,
+# Un progetto Vite va COMPILATO prima di essere pubblicato: questo workflow controlla il codice con ESLint, esegue i test,
 # lancia `npm run build` e pubblica la cartella dist/.
 # Da attivare una volta sola: Settings → Pages → Build and deployment → Source: GitHub Actions.
 name: Deploy su GitHub Pages
@@ -28,6 +28,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5

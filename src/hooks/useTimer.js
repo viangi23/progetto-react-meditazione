@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useReducer } from 'react';
 
 export const TIMER_STATUS = {
   IDLE: 'idle', // pronto, mai avviato
@@ -63,8 +63,10 @@ export function timerReducer(state, action) {
 export function useTimer(initialMinutes, { onComplete } = {}) {
   const [state, dispatch] = useReducer(timerReducer, initialMinutes * MINUTE_MS, initTimer);
   const minutes = state.durationMs / MINUTE_MS;
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  // Chiama sempre l'ultima `onComplete` ricevuta, senza farne una dipendenza dell'effetto qui sotto.
+  // Prima c'era un ref aggiornato durante il render, cosa che React vieta.
+  const notifyComplete = useEffectEvent(() => onComplete?.(minutes));
 
   // Mentre è in corso, controlla l'ora a intervalli regolari.
   useEffect(() => {
@@ -75,8 +77,8 @@ export function useTimer(initialMinutes, { onComplete } = {}) {
 
   // Avvisa quando il tempo finisce.
   useEffect(() => {
-    if (state.status === TIMER_STATUS.FINISHED) onCompleteRef.current?.(minutes);
-  }, [state.status, minutes]);
+    if (state.status === TIMER_STATUS.FINISHED) notifyComplete();
+  }, [state.status]);
 
   const start = useCallback(() => dispatch({ type: 'start', now: Date.now() }), []);
   const pause = useCallback(() => dispatch({ type: 'pause', now: Date.now() }), []);
