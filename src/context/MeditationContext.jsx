@@ -1,12 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
 import { loadState, saveState } from '../utils/storage.js';
 
-/** Logica dello stato condiviso: funzione pura, quindi facile da testare. */
+/**
+ * Logica dello stato condiviso. È una funzione pura: con lo stesso stato e la stessa azione dà sempre lo stesso
+ * risultato. Per questo non legge l'ora: la data della sessione arriva dentro l'azione.
+ */
 export function meditationReducer(state, action) {
   switch (action.type) {
     case 'sessionAdded': {
-      const date = action.date ?? new Date().toISOString();
-      const session = { id: `${Date.parse(date)}-${state.sessions.length}`, date, minutes: action.minutes };
+      const { date, minutes } = action;
+      const session = { id: `${Date.parse(date)}-${state.sessions.length}`, date, minutes };
       return { ...state, sessions: [session, ...state.sessions] }; // le più recenti per prime
     }
     case 'sessionsCleared':
@@ -35,7 +38,7 @@ export function MeditationProvider({ children }) {
     () => ({
       sessions: state.sessions,
       preferences: state.preferences,
-      addSession: (minutes, date) => dispatch({ type: 'sessionAdded', minutes, date }),
+      addSession: (minutes) => dispatch({ type: 'sessionAdded', minutes, date: new Date().toISOString() }),
       clearSessions: () => dispatch({ type: 'sessionsCleared' }),
       setPreferences: (changes) => dispatch({ type: 'preferencesChanged', changes }),
     }),
