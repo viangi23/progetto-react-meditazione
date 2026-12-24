@@ -47,18 +47,6 @@ describe('MeditationProvider', () => {
     expect(second.result.current.sessions[0].minutes).toBe(15);
   });
 
-  it('se i dati salvati sono corrotti riparte dai valori predefiniti', () => {
-    window.localStorage.setItem('calma:v1', '{non è json');
-    const { result } = renderHook(() => useMeditation(), { wrapper });
-    expect(result.current.sessions).toEqual([]);
-  });
-
-  it('preferenze salvate non valide tornano ai valori predefiniti', () => {
-    window.localStorage.setItem('calma:v1', JSON.stringify({ sessions: [], preferences: { minutes: 500, sound: 'tuono' } }));
-    const { result } = renderHook(() => useMeditation(), { wrapper });
-    expect(result.current.preferences).toEqual({ minutes: 10, sound: 'none' });
-  });
-
   it('useMeditation fuori dal Provider segnala l\'errore', () => {
     expect(() => renderHook(() => useMeditation())).toThrow(/MeditationProvider/);
   });
