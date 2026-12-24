@@ -2,13 +2,12 @@ import { Link } from 'react-router-dom';
 import Illustration from '../components/Illustration.jsx';
 import { BENEFITS, FAQ, STEPS } from '../data/content.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
-import { useMeditation } from '../context/MeditationContext.jsx';
-import { calculateStreak, totalMinutes } from '../utils/stats.js';
+import { useSessionStats } from '../hooks/useSessionStats.js';
+import { plural } from '../utils/text.js';
 
 export default function Home() {
   useDocumentTitle('');
-  const { sessions } = useMeditation();
-  const streak = calculateStreak(sessions);
+  const { count, countLabel, minutes, streak } = useSessionStats();
 
   return (
     <>
@@ -25,10 +24,10 @@ export default function Home() {
               <Link to="/meditazione" className="btn btn--primary">Inizia a meditare</Link>
               <Link to="/guida" className="btn btn--ghost">Scopri le tecniche</Link>
             </div>
-            {sessions.length > 0 && (
+            {count > 0 && (
               <p className="hero__stats">
-                Finora: <strong>{sessions.length}</strong> {sessions.length === 1 ? 'sessione' : 'sessioni'},{' '}
-                <strong>{totalMinutes(sessions)}</strong> minuti
+                Finora: <strong>{count}</strong> {countLabel},{' '}
+                <strong>{minutes}</strong> {plural(minutes, 'minuto', 'minuti')}
                 {streak > 1 && <> · serie di <strong>{streak}</strong> giorni 🔥</>}
               </p>
             )}

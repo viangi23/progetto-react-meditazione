@@ -299,6 +299,24 @@ describe('Timer di meditazione', () => {
   });
 });
 
+describe('Home', () => {
+  const saveSessions = (...minutes) => window.localStorage.setItem('calma:v1', JSON.stringify({
+    sessions: minutes.map((value, index) => ({ id: String(index), date: new Date().toISOString(), minutes: value })),
+    preferences: { minutes: 10, sound: 'none' },
+  }));
+
+  it('riassume le sessioni con singolare e plurale giusti', () => {
+    saveSessions(1);
+    const { unmount } = renderApp('/');
+    expect(screen.getByText(/Finora:/)).toHaveTextContent('Finora: 1 sessione, 1 minuto');
+    unmount();
+
+    saveSessions(10, 5);
+    renderApp('/');
+    expect(screen.getByText(/Finora:/)).toHaveTextContent('Finora: 2 sessioni, 15 minuti');
+  });
+});
+
 describe('Diario', () => {
   it('mostra un invito se non ci sono sessioni', () => {
     renderApp('/diario');

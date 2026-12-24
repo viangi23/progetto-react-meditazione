@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import SessionList from '../components/SessionList.jsx';
 import { useMeditation } from '../context/MeditationContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
-import { calculateStreak, totalMinutes } from '../utils/stats.js';
+import { useSessionStats } from '../hooks/useSessionStats.js';
+import { plural } from '../utils/text.js';
 
 function Stat({ value, label }) {
   return (
@@ -18,8 +19,7 @@ export default function Journal() {
   useDocumentTitle('Diario');
   const { sessions, clearSessions } = useMeditation();
   const [confirming, setConfirming] = useState(false);
-  const minutes = totalMinutes(sessions);
-  const streak = calculateStreak(sessions);
+  const { count, countLabel, minutes, streak } = useSessionStats();
 
   // I pulsanti della conferma compaiono e spariscono: senza questo chi usa la tastiera
   // perderebbe il focus e ripartirebbe dall'inizio della pagina.
@@ -56,7 +56,7 @@ export default function Journal() {
         <p className="lead">Le sessioni completate restano salvate nel tuo browser.</p>
       </header>
 
-      {sessions.length === 0 ? (
+      {count === 0 ? (
         <div className="empty">
           <p ref={emptyRef} tabIndex={-1}>Non hai ancora completato nessuna sessione.</p>
           <Link to="/meditazione" className="btn btn--primary">Fai la prima sessione</Link>
@@ -64,9 +64,9 @@ export default function Journal() {
       ) : (
         <>
           <div className="stats">
-            <Stat value={sessions.length} label={sessions.length === 1 ? 'sessione' : 'sessioni'} />
-            <Stat value={minutes} label={minutes === 1 ? 'minuto totale' : 'minuti totali'} />
-            <Stat value={streak} label={streak === 1 ? 'giorno di fila' : 'giorni di fila'} />
+            <Stat value={count} label={countLabel} />
+            <Stat value={minutes} label={plural(minutes, 'minuto totale', 'minuti totali')} />
+            <Stat value={streak} label={plural(streak, 'giorno di fila', 'giorni di fila')} />
           </div>
 
           <SessionList sessions={sessions} />
