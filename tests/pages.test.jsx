@@ -112,6 +112,40 @@ describe('Timer di meditazione', () => {
     expect(screen.getByRole('timer')).toHaveTextContent('50:00');
   });
 
+  it('con una durata non valida "Inizia" non parte e porta il focus sul campo da correggere', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+    const input = screen.getByLabelText(/Oppure scegli tu/);
+
+    await user.clear(input);
+    await user.type(input, '200');
+    const primary = screen.getByRole('button', { name: 'Inizia' });
+    expect(primary).toHaveAttribute('aria-disabled', 'true');
+    expect(primary).toHaveAccessibleDescription(/tra 1 e 180/);
+
+    await user.click(primary);
+    expect(screen.getByText('Pronto')).toBeInTheDocument(); // non sono partiti i 20 minuti digitati prima
+    expect(input).toHaveFocus();
+
+    await user.type(input, '{Backspace}'); // "200" → "20"
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(primary);
+    expect(screen.getByText('In corso')).toBeInTheDocument();
+  });
+
+  it('una durata rapida corregge il campo anche se i minuti sono quelli già impostati', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderApp('/meditazione');
+    const input = screen.getByLabelText(/Oppure scegli tu/);
+
+    await user.clear(input);
+    await user.type(input, '200'); // il timer resta sull'ultimo valore valido: 20
+    await user.click(screen.getByRole('button', { name: '20 min' }));
+
+    expect(input).toHaveValue(20);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('si può avviare, mettere in pausa, riprendere e azzerare', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderApp('/meditazione');

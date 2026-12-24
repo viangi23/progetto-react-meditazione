@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DurationPicker from '../components/DurationPicker.jsx';
 import SoundPicker from '../components/SoundPicker.jsx';
@@ -7,7 +7,7 @@ import { useMeditation } from '../context/MeditationContext.jsx';
 import { useMeditationTimer } from '../context/TimerContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { TIMER_STATUS } from '../hooks/useTimer.js';
-import { describeMinutes, formatTime, parseMinutes } from '../utils/time.js';
+import { MAX_MINUTES, MIN_MINUTES, describeMinutes, formatTime, parseMinutes } from '../utils/time.js';
 
 /**
  * Pagina del timer: l'utente imposta la durata, avvia, mette in pausa, riprende o azzera.
@@ -31,12 +31,44 @@ export default function Meditate() {
     if (minutesFromLink !== null) applyMinutesFromLink(minutesFromLink);
   }, [minutesFromLink]);
 
+  // Testo del campo dei minuti SOLO finché non è valido (es. "200" o vuoto); altrimenti `null`
+  // e il campo mostra la durata del timer. L'errore si ricava da qui e vale anche per "Inizia".
+  const [invalidText, setInvalidText] = useState(null);
+  const durationError = invalidText === null
+    ? ''
+    : `Inserisci un numero intero di minuti tra ${MIN_MINUTES} e ${MAX_MINUTES}.`;
+  const durationInputRef = useRef(null);
+
+  function changeMinutesText(text) {
+    const parsed = parseMinutes(text);
+    if (parsed === null) {
+      setInvalidText(text);
+    } else {
+      chooseMinutes(parsed);
+    }
+  }
+
+  function chooseMinutes(value) {
+    setInvalidText(null);
+    timer.chooseMinutes(value);
+  }
+
+  // Con una durata non valida il timer non parte: il focus va sul campo da correggere.
+  const startBlocked = status === TIMER_STATUS.IDLE && durationError !== '';
+  function start() {
+    if (startBlocked) {
+      durationInputRef.current?.focus();
+    } else {
+      timer.start();
+    }
+  }
+
   useDocumentTitle(status === TIMER_STATUS.RUNNING ? formatTime(timer.remainingSeconds) : 'Timer');
 
   // Un solo pulsante principale che cambia scritta e azione: resta lo stesso elemento,
   // così chi usa la tastiera non perde il focus quando il timer cambia stato.
   const primaryAction = {
-    [TIMER_STATUS.IDLE]: { label: 'Inizia', onClick: timer.start },
+    [TIMER_STATUS.IDLE]: { label: 'Inizia', onClick: start },
     [TIMER_STATUS.RUNNING]: { label: 'Pausa', onClick: timer.pause },
     [TIMER_STATUS.PAUSED]: { label: 'Riprendi', onClick: timer.resume },
     [TIMER_STATUS.FINISHED]: { label: 'Nuova sessione', onClick: timer.reset },
@@ -62,7 +94,15 @@ export default function Meditate() {
           <TimerRing remainingSeconds={timer.remainingSeconds} progress={timer.progress} status={status} />
 
           <div className="controls">
-            <button ref={primaryRef} type="button" className="btn btn--primary btn--large" onClick={primaryAction.onClick}>
+            {/* `aria-disabled` e non `disabled`: il pulsante resta raggiungibile da tastiera e spiega perché è bloccato. */}
+            <button
+              ref={primaryRef}
+              type="button"
+              className="btn btn--primary btn--large"
+              aria-disabled={startBlocked}
+              aria-describedby={startBlocked ? 'durata-errore' : undefined}
+              onClick={primaryAction.onClick}
+            >
               {primaryAction.label}
             </button>
             {inSession && (
@@ -79,7 +119,15 @@ export default function Meditate() {
         </div>
 
         <div className="settings">
-          <DurationPicker minutes={minutes} onChange={timer.chooseMinutes} disabled={inSession} />
+          <DurationPicker
+            minutes={minutes}
+            text={invalidText ?? String(minutes)}
+            error={durationError}
+            onPreset={chooseMinutes}
+            onTextChange={changeMinutesText}
+            inputRef={durationInputRef}
+            disabled={inSession}
+          />
           <SoundPicker value={preferences.sound} onChange={(sound) => setPreferences({ sound })} disabled={status === TIMER_STATUS.RUNNING} />
           {inSession && (
             <p className="field__hint">Per cambiare durata o suono metti in pausa e premi “Azzera”.</p>

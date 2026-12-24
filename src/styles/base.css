@@ -57,6 +57,7 @@ a { color: var(--c-brand-dark); }
 .btn:active { transform: scale(0.97); }
 .btn--primary { background: var(--c-brand); color: #fff; }
 .btn--primary:hover { background: var(--c-brand-dark); }
+.btn[aria-disabled="true"] { background: var(--c-brand); opacity: 0.55; cursor: not-allowed; transform: none; }
 .btn--ghost { background: transparent; color: var(--c-brand-dark); border-color: var(--c-brand); }
 .btn--ghost:hover { background: var(--c-tint); }
 .btn--danger { background: var(--c-danger); color: #fff; }
